@@ -19,6 +19,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.4",
     "nodemon": "^3.1.14",
+    "pg": "^8.23.1",
     "postgres": "^4.3.0"
   }
 }
