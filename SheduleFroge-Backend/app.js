@@ -1,6 +1,8 @@
+require("dotenv").config({
+    quiet: true
+});
 const express = require("express");
 const setUpConnection = require("./config/db.js");
-require("dotenv").config({quiet: true});
 const app = express();
 const PORT = process.env.PORT || 8000;
 

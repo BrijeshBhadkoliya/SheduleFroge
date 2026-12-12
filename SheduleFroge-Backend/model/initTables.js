@@ -1,8 +1,8 @@
-const { pool } = require('../config/postgrase');
+const { createPool  } = require('../config/postgrase');
 
 const createTables = async () => {
   const queryText = `
-    -- 1. Subscription Table (पहले इसलिए क्योंकि users और purchases इस पर निर्भर हैं)
+ 
     CREATE TABLE IF NOT EXISTS subscriptions (
       id SERIAL PRIMARY KEY,
       subscription_name VARCHAR(150) NOT NULL,
@@ -15,7 +15,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 2. Mastertable
+
     CREATE TABLE IF NOT EXISTS masters (
       id SERIAL PRIMARY KEY,
       first_name VARCHAR(100) NOT NULL,
@@ -30,7 +30,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 3. User Table
+ 
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       first_name VARCHAR(100) NOT NULL,
@@ -47,7 +47,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 4. Role Table
+ 
     CREATE TABLE IF NOT EXISTS roles (
       id SERIAL PRIMARY KEY,
       role_name VARCHAR(100) NOT NULL,
@@ -59,7 +59,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 5. Sub User Table
+ 
     CREATE TABLE IF NOT EXISTS sub_users (
       id SERIAL PRIMARY KEY,
       first_name VARCHAR(100) NOT NULL,
@@ -77,7 +77,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 6. Project Table
+ 
     CREATE TABLE IF NOT EXISTS projects (
       id SERIAL PRIMARY KEY,
       project_name VARCHAR(150) NOT NULL,
@@ -90,7 +90,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 7. Tasks Table
+ 
     CREATE TABLE IF NOT EXISTS tasks (
       id SERIAL PRIMARY KEY,
       task_name VARCHAR(200) NOT NULL,
@@ -104,7 +104,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 8. Chat Storage Table
+ 
     CREATE TABLE IF NOT EXISTS chat_storage (
       id SERIAL PRIMARY KEY,
       sender_id INTEGER NOT NULL,
@@ -116,7 +116,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 9. Notification Table
+ 
     CREATE TABLE IF NOT EXISTS notifications (
       id SERIAL PRIMARY KEY,
       sender_id INTEGER,
@@ -128,7 +128,7 @@ const createTables = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 10. Purchase Table
+ 
     CREATE TABLE IF NOT EXISTS purchases (
       id SERIAL PRIMARY KEY,
       subscription_id INTEGER REFERENCES subscriptions(id) ON DELETE SET NULL,
@@ -145,7 +145,7 @@ const createTables = async () => {
   `;
 
   try {
-    await pool.query(queryText);
+    await createPool.query(queryText);
     console.log('All 10 tables created successfully!');
   } catch (err) {
     console.error('Error creating tables:', err.message);

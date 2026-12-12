@@ -8,6 +8,11 @@ const createPool =  new Pool({
     password:process.env.DB_PASSWORD,
     database:process.env.DB_NAME
 })
+console.log("DB USER:", process.env.DB_USER);
+console.log("DB HOST:", process.env.DB_HOST);
+console.log("DB PORT:", process.env.DB_PORT);
+console.log("DB NAME:", process.env.DB_NAME);
+
 const PgClient =  async () =>{
     try {
         const client = await createPool.connect();
@@ -19,4 +24,4 @@ const PgClient =  async () =>{
 
     }
 } 
-module.exports = PgClient
+module.exports = {PgClient , createPool}
