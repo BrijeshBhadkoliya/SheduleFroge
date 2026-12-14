@@ -1,4 +1,5 @@
 const { createPool } = require("../config/postgrase");
+const bcrypt = require("bcryptjs");
 
 const seedMaster = async () => {
     const query = `
@@ -28,9 +29,8 @@ const seedMaster = async () => {
         );
     `;
 
-    try {
-        const bcrypt = require("bcryptjs");
-        const hashedPassword = await bcrypt.hash("Admin@123", 10);
+    try { 
+        const hashedPassword = await bcrypt.hash("123", 10);
 
         await createPool.query(query, [hashedPassword]);
 

@@ -1,25 +1,153 @@
-const { createPool  } = require('../config/postgrase');
+const { createPool  } = require('../config/postgrase.js');
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
-export const LoginShedule = async (req, res) => {
+const LoginShedule = async (req, res) => {
   try {
-    const { email_or_name, password } = req.body;
+    const { email_name, password } = req.body;
 
-    if (!loginInput || !password) {
+    if (!email_name || !password) {
       return res.status(400).json({
         success: false,
-        message: "Email/Username aur password dono zaroori hain.",
+        message: "Email/Username Or Password are required",
       });
     }
 
-    const qurey = `SELECT *, 'master' AS role FROM masters WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)) 
+    const qurey = `SELECT id::text, email, auth_username, password, 'master' AS role FROM masters WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)) 
                    UNION ALL
-                   SELECT *, 'user' AS role FROM users WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))  
+                   SELECT id::text, email, auth_username, password, 'user' AS role FROM users WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))  
                    LIMIT 1;`;
 
-    await createPool.query(qurey,[email_or_name, password])
+   const AuthData = await createPool.query(qurey,[email_name])
+
+    if(!AuthData){
+      return res.status(400).json({
+        success: false,
+        message: "Sorry, User Name is Not Found!",
+      });
+    }
+     
+const user = AuthData.rows[0];
+
+ console.log("user",user)
+    const hashedPassword = await bcrypt.compare(password ,user.password);
+      console.log("hashedPassword",hashedPassword)
+    if(!hashedPassword){
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Password",
+      });
+    }
+
+    const token = jwt.sign({ id: user.id, role: user.role }, process.env.TOKEN_PASSKEY ,{ expiresIn: '30d' });
+
+    return res.status(200).json({
+        success: true,
+        message: "Welcome in Shedule Froge",
+        data: user,
+        Token:token
+      });
+
   } catch (error) {
     console.log("Auth Controller Js LoginShedule", error);
   }
 }
 
-module.exports = { LoginShedule }
+
+const Ragister = async (req, res) => {
+  try {
+    const {
+      first_name,
+      last_name,
+      auth_username,
+      email,
+      mobile,
+      password,
+    } = req.body;
+
+
+    if (!first_name || !auth_username || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "First name, Username, Email, and Password are required",
+      });
+    }
+
+
+    const checkQuery = `
+      SELECT id::text, email, auth_username, 'master' AS role 
+      FROM masters 
+      WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($2))
+      UNION ALL
+      SELECT id::text, email, auth_username, 'user' AS role 
+      FROM users 
+      WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($2))
+      LIMIT 1;
+    `;
+
+    const existingUser = await createPool.query(checkQuery, [email, auth_username]);
+
+    if (existingUser.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Email or Username already exists!",
+      });
+    }
+
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+
+    const insertQuery = `
+      INSERT INTO users (
+        first_name,
+        last_name,
+        auth_username,
+        email,
+        mobile,
+        password,
+        suspend_status,
+        online_status,
+        delete_status,
+        created_at,
+        updated_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, false, true, false, NOW(), NOW())
+      RETURNING id::text, first_name, last_name, auth_username, email, mobile, 'user' AS role;
+    `;
+
+    const values = [
+      first_name,
+      last_name || null,
+      auth_username,
+      email,
+      mobile || null,
+      hashedPassword,
+    ];
+
+    const newUserResult = await createPool.query(insertQuery, values);
+    const newUser = newUserResult.rows[0];
+
+
+    const token = jwt.sign(
+      { id: newUser.id, role: newUser.role },
+      process.env.TOKEN_PASSKEY,
+      { expiresIn: '30d' }
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Registration successful! Welcome to ScheduleForge",
+      data: newUser,
+      Token: token,
+    });
+
+  } catch (error) {
+    console.log("Auth Controller Js Ragister error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+module.exports = { LoginShedule, Ragister };
