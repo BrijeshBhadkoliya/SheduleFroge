@@ -1,8 +1,16 @@
 const express = require("express");
 const { LoginShedule, Ragister } = require("../controller/auth.controller");
+const verifyAndCheckAdmin = require("../middleware/auth.middleware");
 const Route =  express.Router();
 
-Route.post("/auth/login", LoginShedule)
-Route.post("/auth/register", Ragister)
+
+
+Route.use("/user" , require("./User/route.taskRoutes"));
+// Route.use("/user", verifyAndCheckAdmin , require("./User/route.taskRoutes"));
+
+// Authentication
+
+Route.post("/auth/login", LoginShedule);
+Route.post("/auth/register", Ragister);
 
 module.exports = Route;

@@ -19,9 +19,8 @@ const PgClient =  async () =>{
         console.log("PostgreSQL Connected Successfully");
         client.release();
     } catch (error) {
-            console.log("Postgrass Connection ERROR", error);
-       process.exit(1); 
-
+        console.log("Postgrass Connection ERROR", error);
+        process.exit(1); 
     }
 } 
 module.exports = {PgClient , createPool}
