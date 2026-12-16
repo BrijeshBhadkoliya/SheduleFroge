@@ -1,7 +1,9 @@
 import { Authentication } from './component/Authentication/Authentication';
 import { Dashboard } from './component/Master/DashBoard/dashboard';
+import { UserDashboard } from './component/User/DashBoard/dashboard';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
+import { ForGotPassWord } from './component/Authentication/ForgotPassword';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -17,6 +19,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Authentication />} />
+        <Route path="/auth/forgotpasword/login" element={<ForGotPassWord />} />
         <Route
           path="/master/dashborad"
           element={
@@ -29,7 +32,7 @@ function App() {
           path="/user/dashborad"
           element={
             <ProtectedRoute>
-              <Dashboard />
+              <UserDashboard />
             </ProtectedRoute>
           }
         />

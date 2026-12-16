@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../api/config';
+import { Continewwithgoogle } from './ContinewwithGoogle';
+ 
 
 export const Authentication = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const navigate = useNavigate();
 
-  // Sign Up & Login input states
+
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [authUsername, setAuthUsername] = useState('');
@@ -15,10 +17,16 @@ export const Authentication = () => {
   const [Email_Username, SetEmail_Username] = useState('');
   const [Password, SetPassword] = useState('');
 
-  // API status states
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+   const ForGotPass = () => {
+    navigate("/auth/forgotpasword/login")
+    }
+  
+
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -28,17 +36,17 @@ export const Authentication = () => {
 
     const payload = isSignUp
       ? {
-          first_name: firstName,
-          last_name: lastName,
-          auth_username: authUsername,
-          email: email,
-          mobile: mobile,
-          password: Password,
-        }
+        first_name: firstName,
+        last_name: lastName,
+        auth_username: authUsername,
+        email: email,
+        mobile: mobile,
+        password: Password,
+      }
       : {
-          email_name: Email_Username,
-          password: Password,
-        };
+        email_name: Email_Username,
+        password: Password,
+      };
 
     try {
       const response = await fetch(url, {
@@ -50,18 +58,18 @@ export const Authentication = () => {
       });
 
       const data = await response.json();
-
+   console.log("data",data)
       if (!response.ok) {
         throw new Error(data.message || 'Authentication failed');
       }
 
-      // Backend se Token (capital T) ya token (small t) dono handle karen
+
       const authToken = data.Token || data.token;
       if (authToken) {
         localStorage.setItem('authToken', authToken);
       }
 
-      // Role ke hisaab se dashboard par redirect karen
+
       const userRole = data.data?.role;
       if (userRole === 'master') {
         navigate('/master/dashborad');
@@ -87,7 +95,6 @@ export const Authentication = () => {
           </p>
         </div>
 
-        {/* Error Message Display */}
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-600 text-sm text-center border border-red-200">
             {error}
@@ -196,7 +203,7 @@ export const Authentication = () => {
             <input
               id="password"
               type="password"
-              required
+              
               value={Password}
               onChange={(e) => SetPassword(e.target.value)}
               placeholder="Enter your password"
@@ -205,14 +212,16 @@ export const Authentication = () => {
           </div>
 
           {!isSignUp && (
-            <div className="flex justify-end">
+             <div className="flex justify-end">
               <button
+                onClick={()=> ForGotPass()}
                 type="button"
                 className="text-sm text-[#6C4CF1] font-medium hover:underline"
               >
                 Forgot Password?
               </button>
             </div>
+          
           )}
 
           <button
@@ -223,17 +232,7 @@ export const Authentication = () => {
             {loading ? 'Please wait...' : isSignUp ? 'Sign Up' : 'Login'}
           </button>
 
-          <button
-            type="button"
-            className="w-full flex items-center justify-center gap-3 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 rounded-lg transition duration-200"
-          >
-            <img
-              src="https://www.svgrepo.com/show/475656/google-color.svg"
-              alt="Google"
-              className="w-5 h-5"
-            />
-            Continue with Google
-          </button>
+          < Continewwithgoogle />
         </form>
 
         <p className="text-center text-sm text-gray-600 mt-6">
