@@ -4,6 +4,11 @@ import { UserDashboard } from './component/User/DashBoard/dashboard';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 import { ForGotPassWord } from './component/Authentication/ForgotPassword';
+import { Projects } from './component/User/Project/project';
+import { TaskMange } from './component/User/Task Mangement/taskmange';
+import { AttendanceTaskBoard } from './component/User/Shedule/shedule';
+import { ChatBoard } from './component/User/ChatColleabs/chatcollabs';
+import { SUbUSer } from './component/User/SubUser/subusers';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -18,8 +23,9 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Authentication />} />
+        {/* <Route path="/" element={<Authentication />} /> */}
         <Route path="/auth/forgotpasword/login" element={<ForGotPassWord />} />
+       
         <Route
           path="/master/dashborad"
           element={
@@ -33,6 +39,47 @@ function App() {
           element={
             <ProtectedRoute>
               <UserDashboard />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/user/projects"
+          element={
+            <ProtectedRoute>
+              <Projects />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/user/tasksmangment"
+          element={
+            <ProtectedRoute>
+              <TaskMange />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/user/sheduleshedule"
+          element={
+            <ProtectedRoute>
+              <AttendanceTaskBoard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/user/chatboard"
+          element={
+            <ProtectedRoute>
+              <ChatBoard />
+            </ProtectedRoute>
+          }
+        />
+          <Route
+          path="/user/SubUser"
+          element={
+            <ProtectedRoute>
+              <SUbUSer />
             </ProtectedRoute>
           }
         />
