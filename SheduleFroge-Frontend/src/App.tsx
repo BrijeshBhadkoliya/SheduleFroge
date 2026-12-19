@@ -9,6 +9,7 @@ import { TaskMange } from './component/User/Task Mangement/taskmange';
 import { AttendanceTaskBoard } from './component/User/Shedule/shedule';
 import { ChatBoard } from './component/User/ChatColleabs/chatcollabs';
 import { SUbUSer } from './component/User/SubUser/subusers';
+import { RoleManage } from './component/User/Role/roles';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -23,7 +24,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* <Route path="/" element={<Authentication />} /> */}
+        <Route path="/" element={<Authentication />} />
         <Route path="/auth/forgotpasword/login" element={<ForGotPassWord />} />
        
         <Route
@@ -80,6 +81,14 @@ function App() {
           element={
             <ProtectedRoute>
               <SUbUSer />
+            </ProtectedRoute>
+          }
+        />
+          <Route
+          path="/user/rolemanage"
+          element={
+            <ProtectedRoute>
+              <RoleManage />
             </ProtectedRoute>
           }
         />

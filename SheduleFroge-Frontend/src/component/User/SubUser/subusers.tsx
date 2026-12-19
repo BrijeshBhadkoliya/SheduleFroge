@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 
 const API_BASE = 'http://localhost:8080/subuser';
+const ROLE_API = 'http://localhost:8080/role/all';
 
 export const SUbUSer = () => {
   const [subusers, setSubusers] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -67,7 +69,13 @@ export const SUbUSer = () => {
       const result = await res.json();
       if (!res.ok) throw new Error(result.message || 'Failed to load subusers');
 
-      setSubusers(Array.isArray(result.data) ? result.data : Array.isArray(result) ? result : []);
+      setSubusers(
+        Array.isArray(result.data)
+          ? result.data
+          : Array.isArray(result)
+          ? result
+          : []
+      );
     } catch (err) {
       setError(err.message || 'Something went wrong');
     } finally {
@@ -75,8 +83,31 @@ export const SUbUSer = () => {
     }
   };
 
+  // GET: Fetch all roles for dropdown + name mapping
+  const fetchRoles = async () => {
+    try {
+      const res = await fetch(ROLE_API, {
+        method: 'GET',
+        headers: getHeaders(),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        setRoles(
+          Array.isArray(result.data)
+            ? result.data
+            : Array.isArray(result)
+            ? result
+            : []
+        );
+      }
+    } catch (err) {
+      console.error('Failed to load roles:', err);
+    }
+  };
+
   useEffect(() => {
     fetchSubusers();
+    fetchRoles();
   }, []);
 
   // GET: Find single subuser by ID (used when opening Edit or View Tasks)
@@ -98,6 +129,12 @@ export const SUbUSer = () => {
   const getFullName = (u) =>
     `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.auth_username || 'Unknown';
 
+  const getRoleName = (roleId) => {
+    if (!roleId) return '-';
+    const found = roles.find((r) => String(r.id) === String(roleId));
+    return found ? found.role_name : `Role #${roleId}`;
+  };
+
   const filteredSubusers = useMemo(() => {
     if (!Array.isArray(subusers) || subusers.length === 0) return [];
 
@@ -109,12 +146,14 @@ export const SUbUSer = () => {
       const email = (u.email || '').toLowerCase();
       const username = (u.auth_username || '').toLowerCase();
       const mobile = (u.mobile || '').toLowerCase();
+      const roleName = getRoleName(u.role_id).toLowerCase();
 
       const matchesSearch =
         fullName.includes(q) ||
         email.includes(q) ||
         username.includes(q) ||
-        mobile.includes(q);
+        mobile.includes(q) ||
+        roleName.includes(q);
 
       const isBlocked = Boolean(u.suspend_status);
       const matchesStatus =
@@ -124,7 +163,7 @@ export const SUbUSer = () => {
 
       return matchesSearch && matchesStatus;
     });
-  }, [subusers, searchQuery, statusFilter]);
+  }, [subusers, searchQuery, statusFilter, roles]);
 
   const handleOpenCreate = () => {
     setEditingUser(null);
@@ -181,7 +220,7 @@ export const SUbUSer = () => {
           email: formData.email.trim(),
           mobile: formData.mobile.trim(),
           online_status: formData.online_status,
-          role_id: formData.role_id,
+          role_id: formData.role_id ? Number(formData.role_id) : null,
           suspend_status: formData.suspend_status,
         };
 
@@ -204,7 +243,7 @@ export const SUbUSer = () => {
           online_status: false,
           delete_status: false,
           owner_id: Number(formData.owner_id) || 1,
-          role_id: formData.role_id,
+          role_id: formData.role_id ? Number(formData.role_id) : null,
           suspend_status: Boolean(formData.suspend_status),
         };
 
@@ -238,7 +277,7 @@ export const SUbUSer = () => {
         email: user.email || '',
         mobile: user.mobile || '',
         online_status: Boolean(user.online_status),
-        role_id: user.role_id ?? '',
+        role_id: user.role_id ?? null,
         suspend_status: !user.suspend_status,
       };
 
@@ -321,7 +360,7 @@ export const SUbUSer = () => {
               />
               <input
                 type="text"
-                placeholder="Search by name, username, email..."
+                placeholder="Search by name, username, email, role..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-lg border border-zinc-300 bg-zinc-50 py-2 pl-9 pr-3 text-sm text-zinc-800 outline-none focus:border-indigo-500 focus:bg-white"
@@ -351,6 +390,7 @@ export const SUbUSer = () => {
                     <th className="px-4 py-3 font-semibold w-14">No.</th>
                     <th className="px-4 py-3 font-semibold">Subuser</th>
                     <th className="px-4 py-3 font-semibold">Username</th>
+                    <th className="px-4 py-3 font-semibold">Role</th>
                     <th className="px-4 py-3 font-semibold">Mobile</th>
                     <th className="px-4 py-3 font-semibold text-center">Tasks</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
@@ -360,19 +400,19 @@ export const SUbUSer = () => {
                 <tbody className="divide-y divide-zinc-100">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="py-16 text-center text-zinc-500 text-sm">
+                      <td colSpan={8} className="py-16 text-center text-zinc-500 text-sm">
                         Loading subusers...
                       </td>
                     </tr>
                   ) : error ? (
                     <tr>
-                      <td colSpan={7} className="py-16 text-center text-rose-500 text-sm">
+                      <td colSpan={8} className="py-16 text-center text-rose-500 text-sm">
                         {error}
                       </td>
                     </tr>
                   ) : filteredSubusers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-16 text-center text-zinc-400">
+                      <td colSpan={8} className="py-16 text-center text-zinc-400">
                         <Users size={40} className="mx-auto mb-2 opacity-60" />
                         <p className="text-sm font-medium">No subusers found</p>
                       </td>
@@ -412,6 +452,9 @@ export const SUbUSer = () => {
                           </td>
                           <td className="px-4 py-3 text-zinc-700">
                             {user.auth_username || '-'}
+                          </td>
+                          <td className="px-4 py-3 text-zinc-700">
+                            {getRoleName(user.role_id)}
                           </td>
                           <td className="px-4 py-3 text-zinc-600">{user.mobile || '-'}</td>
                           <td className="px-4 py-3 text-center">
@@ -607,15 +650,22 @@ export const SUbUSer = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-zinc-600 mb-1">
-                    Role ID
+                    Role
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.role_id}
                     onChange={(e) => setFormData({ ...formData, role_id: e.target.value })}
-                    placeholder="Optional"
                     className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
+                  >
+                    <option value="">-- Select Role --</option>
+                    {roles
+                      .filter((r) => r.active_status !== false)
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.role_name}
+                        </option>
+                      ))}
+                  </select>
                 </div>
 
                 <div>

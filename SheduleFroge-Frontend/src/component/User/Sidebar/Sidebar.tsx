@@ -32,11 +32,10 @@ export const SideBar = () => {
             </button>
 
             {/* Projects */}
-            <button
-              type="button"
-              onClick={() => navigate('/user/projects')}
-              className={getButtonClass('/user/projects')}
-            >
+            <button type="button"
+                    onClick={() => navigate('/user/projects')}
+                    className={getButtonClass('/user/projects')}>
+                      
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
               </svg>
@@ -106,6 +105,27 @@ export const SideBar = () => {
               </svg>
               <span className="pointer-events-none absolute left-12 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
                 Sub Users
+              </span>
+            </button>
+
+            {/* Role */}
+           <button type="button"
+                   onClick={() => navigate('/user/rolemanage')}
+                   className={getButtonClass('/user/rolemanage')} >
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span className="pointer-events-none absolute left-12 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
+                Role
               </span>
             </button>
 

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Header } from '../Header/Header';
 import { SideBar } from '../Sidebar/Sidebar';
 import {
@@ -11,9 +11,11 @@ import {
   X,
 } from 'lucide-react';
 
-// Sample dates for December 2026
+const SUBUSER_API = 'http://localhost:8080/subuser/all';
+const ROLE_API = 'http://localhost:8080/role/all';
+
+// Dates including Today (2026-12-18)
 const DATES = [
-  { date: '2026-12-10', label: '10', day: 'Thu', isWeekend: false },
   { date: '2026-12-11', label: '11', day: 'Fri', isWeekend: false },
   { date: '2026-12-12', label: '12', day: 'Sat', isWeekend: true },
   { date: '2026-12-13', label: '13', day: 'Sun', isWeekend: true },
@@ -21,100 +23,191 @@ const DATES = [
   { date: '2026-12-15', label: '15', day: 'Tue', isWeekend: false },
   { date: '2026-12-16', label: '16', day: 'Wed', isWeekend: false },
   { date: '2026-12-17', label: '17', day: 'Thu', isWeekend: false },
+  { date: '2026-12-18', label: '18', day: 'Fri', isWeekend: false },
 ];
 
-const SUBUSER_BOARD = [
-  {
-    id: 1,
-    name: 'Rohan Patel',
-    code: 'SUB-001',
-    role: 'Backend Dev',
-    attendance: {
-      '2026-12-10': { status: 'P', inTime: '09:30 AM', outTime: '06:30 PM', productive: '8h 10m', task: 'JWT cookie refresh API', project: 'ScheduleForge API', taskStatus: 'Completed' },
-      '2026-12-11': { status: 'P', inTime: '09:40 AM', outTime: '06:20 PM', productive: '7h 50m', task: 'Role middleware refactor', project: 'ScheduleForge API', taskStatus: 'Completed' },
-      '2026-12-12': { status: 'WK' },
-      '2026-12-13': { status: 'WK' },
-      '2026-12-14': { status: 'A', reason: 'Sick Leave (Approved)' },
-      '2026-12-15': { status: 'P', inTime: '09:25 AM', outTime: '06:15 PM', productive: '8h 05m', task: 'PostgreSQL query optimization', project: 'CRM Integration', taskStatus: 'Completed' },
-      '2026-12-16': { status: 'P', inTime: '09:35 AM', outTime: '06:45 PM', productive: '8h 20m', task: 'OTP email verification route', project: 'ScheduleForge API', taskStatus: 'Completed' },
-      '2026-12-17': { status: 'W', inTime: '09:32 AM', outTime: '', productive: 'Running...', task: 'Fix JWT cookie refresh route', project: 'ScheduleForge API', taskStatus: 'In Progress' },
-    },
-  },
-  {
-    id: 2,
-    name: 'Priya Sharma',
-    code: 'SUB-002',
-    role: 'Frontend Dev',
-    attendance: {
-      '2026-12-10': { status: 'P', inTime: '09:45 AM', outTime: '06:30 PM', productive: '7h 55m', task: 'Sidebar hover tooltips', project: 'ScheduleForge UI', taskStatus: 'Completed' },
-      '2026-12-11': { status: 'P', inTime: '09:50 AM', outTime: '06:35 PM', productive: '7h 45m', task: 'Projects table & filter', project: 'ScheduleForge UI', taskStatus: 'Completed' },
-      '2026-12-12': { status: 'WK' },
-      '2026-12-13': { status: 'WK' },
-      '2026-12-14': { status: 'P', inTime: '09:30 AM', outTime: '06:10 PM', productive: '7h 50m', task: 'Task CRUD modal form', project: 'ScheduleForge UI', taskStatus: 'Completed' },
-      '2026-12-15': { status: 'P', inTime: '09:35 AM', outTime: '06:25 PM', productive: '8h 00m', task: 'Dashboard chart cards', project: 'ScheduleForge UI', taskStatus: 'Completed' },
-      '2026-12-16': { status: 'A', reason: 'Personal Leave (Pending)' },
-      '2026-12-17': { status: 'W', inTime: '09:40 AM', outTime: '', productive: 'Running...', task: 'Design subuser permissions UI', project: 'ScheduleForge API', taskStatus: 'In Progress' },
-    },
-  },
-  {
-    id: 3,
-    name: 'Karan Mehta',
-    code: 'SUB-003',
-    role: 'Node.js Dev',
-    attendance: {
-      '2026-12-10': { status: 'P', inTime: '10:00 AM', outTime: '07:00 PM', productive: '8h 00m', task: 'BullMQ cron job setup', project: 'CRM Integration', taskStatus: 'Completed' },
-      '2026-12-11': { status: 'A', reason: 'Absent (No Info)' },
-      '2026-12-12': { status: 'WK' },
-      '2026-12-13': { status: 'WK' },
-      '2026-12-14': { status: 'P', inTime: '09:55 AM', outTime: '06:40 PM', productive: '7h 50m', task: 'Redis caching layer', project: 'CRM Integration', taskStatus: 'Completed' },
-      '2026-12-15': { status: 'P', inTime: '09:45 AM', outTime: '06:30 PM', productive: '8h 00m', task: 'Webhook error handler', project: 'CRM Integration', taskStatus: 'Completed' },
-      '2026-12-16': { status: 'P', inTime: '09:50 AM', outTime: '06:50 PM', productive: '8h 10m', task: 'Report aggregation API', project: 'CRM Integration', taskStatus: 'Completed' },
-      '2026-12-17': { status: 'W', inTime: '09:48 AM', outTime: '', productive: 'Running...', task: 'Optimize dashboard report query', project: 'CRM Integration', taskStatus: 'In Progress' },
-    },
-  },
-  {
-    id: 4,
-    name: 'Neha Desai',
-    code: 'SUB-004',
-    role: 'QA Engineer',
-    attendance: {
-      '2026-12-10': { status: 'P', inTime: '09:30 AM', outTime: '06:00 PM', productive: '7h 40m', task: 'Auth flow test cases', project: 'Mobile App Redesign', taskStatus: 'Completed' },
-      '2026-12-11': { status: 'P', inTime: '09:35 AM', outTime: '06:10 PM', productive: '7h 45m', task: 'Cross-browser UI QA', project: 'Mobile App Redesign', taskStatus: 'Completed' },
-      '2026-12-12': { status: 'WK' },
-      '2026-12-13': { status: 'WK' },
-      '2026-12-14': { status: 'P', inTime: '09:20 AM', outTime: '06:05 PM', productive: '8h 00m', task: 'API regression suite', project: 'ScheduleForge API', taskStatus: 'Completed' },
-      '2026-12-15': { status: 'P', inTime: '09:25 AM', outTime: '06:15 PM', productive: '8h 05m', task: 'Review mobile login validation', project: 'Mobile App Redesign', taskStatus: 'Completed' },
-      '2026-12-16': { status: 'P', inTime: '09:30 AM', outTime: '06:20 PM', productive: '8h 00m', task: 'Bug verification batch #4', project: 'Mobile App Redesign', taskStatus: 'Completed' },
-      '2026-12-17': { status: 'A', reason: 'Planned Leave (Approved)' },
-    },
-  },
+const TODAY_KEY = '2026-12-18';
+
+const DUMMY_TASKS = [
+  { task: 'JWT cookie refresh API', project: 'ScheduleForge API' },
+  { task: 'Role middleware refactor', project: 'ScheduleForge API' },
+  { task: 'PostgreSQL query optimization', project: 'CRM Integration' },
+  { task: 'Sidebar hover tooltips', project: 'ScheduleForge UI' },
+  { task: 'Task CRUD modal form', project: 'ScheduleForge UI' },
+  { task: 'OTP email verification route', project: 'ScheduleForge API' },
+  { task: 'Redis caching layer', project: 'CRM Integration' },
+  { task: 'API regression suite', project: 'Mobile App Redesign' },
 ];
+
+const DUMMY_REASONS = [
+  'Sick Leave (Approved)',
+  'Personal Leave (Pending)',
+  'Planned Leave (Approved)',
+  'Absent (No Info)',
+];
+
+// Har fetched subuser ke liye dummy attendance generate karta hai
+// Today (2026-12-18) par pehle 2 subusers Absent aur baaki sab Present honge
+const buildAttendanceForUser = (userIndex) => {
+  const attendance = {};
+
+  DATES.forEach((d, dateIdx) => {
+    if (d.isWeekend) {
+      attendance[d.date] = { status: 'WK' };
+      return;
+    }
+
+    const taskInfo = DUMMY_TASKS[(userIndex + dateIdx) % DUMMY_TASKS.length];
+
+    // Today: pehle 2 subusers Absent, baaki sab Present
+    if (d.date === TODAY_KEY) {
+      if (userIndex < 2) {
+        attendance[d.date] = {
+          status: 'A',
+          reason: DUMMY_REASONS[userIndex % DUMMY_REASONS.length],
+        };
+      } else {
+        attendance[d.date] = {
+          status: 'P',
+          inTime: `09:${30 + ((userIndex * 5) % 25)} AM`,
+          outTime: '06:30 PM',
+          productive: '8h 05m',
+          task: taskInfo.task,
+          project: taskInfo.project,
+          taskStatus: 'Completed',
+        };
+      }
+      return;
+    }
+
+    // Pichhle working days ke liye realistic dummy Present / occasional Absent
+    const isPastAbsent = (userIndex + dateIdx) % 9 === 0;
+    if (isPastAbsent) {
+      attendance[d.date] = {
+        status: 'A',
+        reason: DUMMY_REASONS[(userIndex + dateIdx) % DUMMY_REASONS.length],
+      };
+    } else {
+      attendance[d.date] = {
+        status: 'P',
+        inTime: `09:${20 + ((userIndex * 7 + dateIdx * 3) % 35)} AM`,
+        outTime: `06:${10 + ((userIndex * 4 + dateIdx * 5) % 45)} PM`,
+        productive: `${7 + ((userIndex + dateIdx) % 2)}h ${15 + ((dateIdx * 10) % 40)}m`,
+        task: taskInfo.task,
+        project: taskInfo.project,
+        taskStatus: 'Completed',
+      };
+    }
+  });
+
+  return attendance;
+};
 
 export const AttendanceTaskBoard = () => {
+  const [boardUsers, setBoardUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
   const [selectedCell, setSelectedCell] = useState(null);
 
+  const getHeaders = () => {
+    const token = localStorage.getItem('authToken');
+    return {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+  };
+
+  useEffect(() => {
+    const fetchBoardData = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const [subRes, roleRes] = await Promise.all([
+          fetch(SUBUSER_API, { method: 'GET', headers: getHeaders() }),
+          fetch(ROLE_API, { method: 'GET', headers: getHeaders() }),
+        ]);
+
+        const subResult = await subRes.json();
+        if (!subRes.ok) {
+          throw new Error(subResult.message || 'Failed to load subusers');
+        }
+
+        const roleResult = await roleRes.json().catch(() => ({}));
+        const roleList = Array.isArray(roleResult.data)
+          ? roleResult.data
+          : Array.isArray(roleResult)
+          ? roleResult
+          : [];
+        setRoles(roleList);
+
+        const rawSubusers = Array.isArray(subResult.data)
+          ? subResult.data
+          : Array.isArray(subResult)
+          ? subResult
+          : [];
+
+        const activeSubusers = rawSubusers.filter((u) => !u.delete_status);
+
+        const mapped = activeSubusers.map((u, idx) => {
+          const fullName =
+            `${u.first_name || ''} ${u.last_name || ''}`.trim() ||
+            u.auth_username ||
+            `Subuser ${idx + 1}`;
+
+          const foundRole = roleList.find(
+            (r) => String(r.id) === String(u.role_id)
+          );
+
+          return {
+            id: u.id,
+            name: fullName,
+            code: `SUB-${String(u.id).padStart(3, '0')}`,
+            role: foundRole
+              ? foundRole.role_name
+              : u.role_id
+              ? `Role #${u.role_id}`
+              : 'Subuser',
+            attendance: buildAttendanceForUser(idx),
+          };
+        });
+
+        setBoardUsers(mapped);
+      } catch (err) {
+        setError(err.message || 'Something went wrong');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBoardData();
+  }, []);
+
   const filteredUsers = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    return SUBUSER_BOARD.filter(
+    return boardUsers.filter(
       (u) =>
         u.name.toLowerCase().includes(q) ||
         u.code.toLowerCase().includes(q) ||
         u.role.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [boardUsers, searchQuery]);
 
-  // Summary counts for Today (2026-12-17)
-  const todayKey = '2026-12-17';
-  const presentToday = SUBUSER_BOARD.filter(
-    (u) => u.attendance[todayKey]?.status === 'P' || u.attendance[todayKey]?.status === 'W'
+  // Summary counts for Today (2026-12-18)
+  const presentToday = boardUsers.filter(
+    (u) =>
+      u.attendance[TODAY_KEY]?.status === 'P' ||
+      u.attendance[TODAY_KEY]?.status === 'W'
   ).length;
-  const workingNow = SUBUSER_BOARD.filter(
-    (u) => u.attendance[todayKey]?.status === 'W'
+  const workingNow = boardUsers.filter(
+    (u) => u.attendance[TODAY_KEY]?.status === 'W'
   ).length;
-  const absentToday = SUBUSER_BOARD.filter(
-    (u) => u.attendance[todayKey]?.status === 'A'
+  const absentToday = boardUsers.filter(
+    (u) => u.attendance[TODAY_KEY]?.status === 'A'
   ).length;
 
   const getBadgeStyle = (status) => {
@@ -160,7 +253,7 @@ export const AttendanceTaskBoard = () => {
               </div>
               <div>
                 <p className="text-xs text-zinc-500">Total Subusers</p>
-                <p className="text-lg font-bold text-zinc-900">{SUBUSER_BOARD.length}</p>
+                <p className="text-lg font-bold text-zinc-900">{boardUsers.length}</p>
               </div>
             </div>
 
@@ -243,7 +336,7 @@ export const AttendanceTaskBoard = () => {
                     <th
                       key={d.date}
                       className={`px-3 py-2.5 text-center font-medium min-w-[68px] ${
-                        d.date === todayKey ? 'bg-indigo-50 text-indigo-700' : ''
+                        d.date === TODAY_KEY ? 'bg-indigo-50 text-indigo-700' : ''
                       }`}
                     >
                       <div className="text-[11px] uppercase opacity-75">{d.day}</div>
@@ -254,95 +347,138 @@ export const AttendanceTaskBoard = () => {
               </thead>
 
               <tbody className="divide-y divide-zinc-100">
-                {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-zinc-50/70">
-                    {/* Subuser Profile Column */}
-                    <td className="px-4 py-3 border-r border-zinc-200">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-                          {user.name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-zinc-800 leading-tight">
-                            {user.name}
-                          </div>
-                          <div className="text-xs text-zinc-500">
-                            {user.code} • {user.role}
-                          </div>
-                        </div>
-                      </div>
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={DATES.length + 1}
+                      className="py-16 text-center text-zinc-500 text-sm"
+                    >
+                      Loading subusers...
                     </td>
-
-                    {/* Date Status + Task Cells */}
-                    {DATES.map((d) => {
-                      const rec = user.attendance[d.date];
-                      if (!rec) {
-                        return (
-                          <td key={d.date} className="px-2 py-3 text-center text-zinc-300">
-                            -
-                          </td>
-                        );
-                      }
-
-                      return (
-                        <td
-                          key={d.date}
-                          className={`px-2 py-3 text-center ${
-                            d.date === todayKey ? 'bg-indigo-50/30' : ''
-                          }`}
-                        >
-                          <div className="group relative inline-flex justify-center">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSelectedCell({ user, date: d.date, record: rec })
-                              }
-                              className={`inline-flex h-8 min-w-[34px] px-2 items-center justify-center rounded-md border text-xs font-bold transition hover:scale-105 cursor-pointer ${getBadgeStyle(
-                                rec.status
-                              )}`}
-                            >
-                              {rec.status}
-                            </button>
-
-                            {/* Hover Tooltip (Shows Task + IN/OUT Time) */}
-                            <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 z-40 hidden w-56 rounded-lg bg-zinc-900 p-2.5 text-left text-xs text-white shadow-xl group-hover:block">
-                              <div className="font-semibold text-indigo-300 mb-1">
-                                {user.name} ({d.date})
-                              </div>
-
-                              {(rec.status === 'P' || rec.status === 'W') && (
-                                <div className="space-y-1 text-[11px] leading-snug">
-                                  <div>
-                                    <span className="text-zinc-400">Task:</span>{' '}
-                                    <span className="font-medium text-white">{rec.task}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-zinc-400">Project:</span> {rec.project}
-                                  </div>
-                                  <div className="flex justify-between pt-1 border-t border-zinc-700/80 text-zinc-300">
-                                    <span>IN: {rec.inTime}</span>
-                                    <span>{rec.outTime ? `OUT: ${rec.outTime}` : 'Active'}</span>
-                                  </div>
-                                </div>
-                              )}
-
-                              {rec.status === 'A' && (
-                                <div className="text-[11px] text-rose-300">{rec.reason}</div>
-                              )}
-
-                              {rec.status === 'WK' && (
-                                <div className="text-[11px] text-sky-300">Weekend Off</div>
-                              )}
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td
+                      colSpan={DATES.length + 1}
+                      className="py-16 text-center text-rose-500 text-sm"
+                    >
+                      {error}
+                    </td>
+                  </tr>
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={DATES.length + 1}
+                      className="py-16 text-center text-zinc-400 text-sm"
+                    >
+                      No subusers found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((user) => (
+                    <tr key={user.id} className="hover:bg-zinc-50/70">
+                      {/* Subuser Profile Column */}
+                      <td className="px-4 py-3 border-r border-zinc-200">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                            {user.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .join('')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-zinc-800 leading-tight">
+                              {user.name}
+                            </div>
+                            <div className="text-xs text-zinc-500">
+                              {user.code} • {user.role}
                             </div>
                           </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                        </div>
+                      </td>
+
+                      {/* Date Status + Task Cells */}
+                      {DATES.map((d) => {
+                        const rec = user.attendance[d.date];
+                        if (!rec) {
+                          return (
+                            <td
+                              key={d.date}
+                              className="px-2 py-3 text-center text-zinc-300"
+                            >
+                              -
+                            </td>
+                          );
+                        }
+
+                        return (
+                          <td
+                            key={d.date}
+                            className={`px-2 py-3 text-center ${
+                              d.date === TODAY_KEY ? 'bg-indigo-50/30' : ''
+                            }`}
+                          >
+                            <div className="group relative inline-flex justify-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedCell({ user, date: d.date, record: rec })
+                                }
+                                className={`inline-flex h-8 min-w-[34px] px-2 items-center justify-center rounded-md border text-xs font-bold transition hover:scale-105 cursor-pointer ${getBadgeStyle(
+                                  rec.status
+                                )}`}
+                              >
+                                {rec.status}
+                              </button>
+
+                              {/* Hover Tooltip (Shows Task + IN/OUT Time) */}
+                              <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 z-40 hidden w-56 rounded-lg bg-zinc-900 p-2.5 text-left text-xs text-white shadow-xl group-hover:block">
+                                <div className="font-semibold text-indigo-300 mb-1">
+                                  {user.name} ({d.date})
+                                </div>
+
+                                {(rec.status === 'P' || rec.status === 'W') && (
+                                  <div className="space-y-1 text-[11px] leading-snug">
+                                    <div>
+                                      <span className="text-zinc-400">Task:</span>{' '}
+                                      <span className="font-medium text-white">
+                                        {rec.task}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-zinc-400">Project:</span>{' '}
+                                      {rec.project}
+                                    </div>
+                                    <div className="flex justify-between pt-1 border-t border-zinc-700/80 text-zinc-300">
+                                      <span>IN: {rec.inTime}</span>
+                                      <span>
+                                        {rec.outTime ? `OUT: ${rec.outTime}` : 'Active'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {rec.status === 'A' && (
+                                  <div className="text-[11px] text-rose-300">
+                                    {rec.reason}
+                                  </div>
+                                )}
+
+                                {rec.status === 'WK' && (
+                                  <div className="text-[11px] text-sky-300">
+                                    Weekend Off
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -363,6 +499,7 @@ export const AttendanceTaskBoard = () => {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedCell(null)}
                 className="text-zinc-400 hover:text-zinc-700"
               >

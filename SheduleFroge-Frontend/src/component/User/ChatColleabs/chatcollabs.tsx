@@ -2,148 +2,122 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { Header } from '../Header/Header';
 import { SideBar } from '../Sidebar/Sidebar';
 import {
-         Search,
-         Send,
-         Paperclip,
-         Smile,
-         MoreVertical,
-         Phone,
-         Video,
-         CheckCheck,
-         ShieldCheck,
-         Users,
-         MessageSquare
-       } from 'lucide-react';
+  Search,
+  Send,
+  Paperclip,
+  Smile,
+  MoreVertical,
+  Phone,
+  Video,
+  CheckCheck,
+  ShieldCheck,
+  Users,
+  MessageSquare,
+} from 'lucide-react';
 
-const CONTACTS = [
-  {
-    id: 'master',
-    name: 'Master Admin',
-    role: 'Master',
-    status: 'Online',
-    avatar: 'MA',
-    unread: 0,
-    lastMessage: 'Please share today’s task summary.',
-    lastTime: '12:40 PM',
-  },
-  {
-    id: 'sub-1',
-    name: 'Rohan Patel',
-    role: 'Sub User • Backend Dev',
-    status: 'Online',
-    avatar: 'RP',
-    unread: 2,
-    lastMessage: 'JWT refresh route is ready for testing.',
-    lastTime: '12:35 PM',
-  },
-  {
-    id: 'sub-2',
-    name: 'Priya Sharma',
-    role: 'Sub User • Frontend Dev',
-    status: 'Online',
-    avatar: 'PS',
-    unread: 1,
-    lastMessage: 'Updated the subuser permissions UI.',
-    lastTime: '12:18 PM',
-  },
-  {
-    id: 'sub-3',
-    name: 'Karan Mehta',
-    role: 'Sub User • Node.js Dev',
-    status: 'Busy',
-    avatar: 'KM',
-    unread: 0,
-    lastMessage: 'Working on report query optimization.',
-    lastTime: '11:50 AM',
-  },
-  {
-    id: 'sub-4',
-    name: 'Neha Desai',
-    role: 'Sub User • QA Engineer',
-    status: 'Offline',
-    avatar: 'ND',
-    unread: 0,
-    lastMessage: 'Mobile login validation passed!',
-    lastTime: 'Yesterday',
-  },
-];
+const SUBUSER_API = 'http://localhost:8080/subuser/all';
+const ROLE_API = 'http://localhost:8080/role/all';
 
-const INITIAL_MESSAGES = {
-  master: [
-    {
-      id: 1,
-      sender: 'them',
-      text: 'Hello team, please update your daily task status before 6 PM.',
-      time: '10:00 AM',
-    },
-    {
-      id: 2,
-      sender: 'me',
-      text: 'Sure, I will share the updated project report.',
-      time: '10:05 AM',
-    },
-    {
-      id: 3,
-      sender: 'them',
-      text: 'Please share today’s task summary.',
-      time: '12:40 PM',
-    },
-  ],
-  'sub-1': [
-    {
-      id: 1,
-      sender: 'them',
-      text: 'I have pushed the auth middleware changes.',
-      time: '12:10 PM',
-    },
-    {
-      id: 2,
-      sender: 'them',
-      text: 'JWT refresh route is ready for testing.',
-      time: '12:35 PM',
-    },
-  ],
-  'sub-2': [
-    {
-      id: 1,
-      sender: 'me',
-      text: 'How is the permissions UI going?',
-      time: '12:00 PM',
-    },
-    {
-      id: 2,
-      sender: 'them',
-      text: 'Updated the subuser permissions UI.',
-      time: '12:18 PM',
-    },
-  ],
-  'sub-3': [
-    {
-      id: 1,
-      sender: 'them',
-      text: 'Working on report query optimization.',
-      time: '11:50 AM',
-    },
-  ],
-  'sub-4': [
-    {
-      id: 1,
-      sender: 'them',
-      text: 'Mobile login validation passed!',
-      time: 'Yesterday',
-    },
-  ],
+const MASTER_CONTACT = {
+  id: 'master',
+  name: 'Master Admin',
+  role: 'Master',
+  status: 'Online',
+  avatar: 'MA',
+  unread: 0,
+  lastMessage: 'No messages yet',
+  lastTime: '',
 };
 
 export const ChatBoard = () => {
-  const [contacts, setContacts] = useState(CONTACTS);
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
+  const [contacts, setContacts] = useState([MASTER_CONTACT]);
+  const [messages, setMessages] = useState({}); // Sab chats empty
   const [selectedId, setSelectedId] = useState('master');
+  const [loading, setLoading] = useState(true);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [messageInput, setMessageInput] = useState('');
 
   const messagesEndRef = useRef(null);
+
+  const getHeaders = () => {
+    const token = localStorage.getItem('authToken');
+    return {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+  };
+
+  useEffect(() => {
+    const fetchChatContacts = async () => {
+      try {
+        setLoading(true);
+        const [subRes, roleRes] = await Promise.all([
+          fetch(SUBUSER_API, { method: 'GET', headers: getHeaders() }),
+          fetch(ROLE_API, { method: 'GET', headers: getHeaders() }),
+        ]);
+
+        const subResult = await subRes.json();
+        const roleResult = await roleRes.json().catch(() => ({}));
+
+        const roleList = Array.isArray(roleResult.data)
+          ? roleResult.data
+          : Array.isArray(roleResult)
+          ? roleResult
+          : [];
+
+        const rawSubusers = Array.isArray(subResult.data)
+          ? subResult.data
+          : Array.isArray(subResult)
+          ? subResult
+          : [];
+
+        const mappedSubusers = rawSubusers
+          .filter((u) => !u.delete_status)
+          .map((u, idx) => {
+            const fullName =
+              `${u.first_name || ''} ${u.last_name || ''}`.trim() ||
+              u.auth_username ||
+              `Subuser ${idx + 1}`;
+
+            const initials = fullName
+              .split(' ')
+              .map((n) => n[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase();
+
+            const foundRole = roleList.find(
+              (r) => String(r.id) === String(u.role_id)
+            );
+            const roleLabel = foundRole
+              ? `Sub User • ${foundRole.role_name}`
+              : 'Sub User';
+
+            return {
+              id: `sub-${u.id}`,
+              userId: u.id,
+              name: fullName,
+              role: roleLabel,
+              status: u.online_status ? 'Online' : 'Offline',
+              avatar: initials || 'SU',
+              unread: 0,
+              lastMessage: 'No messages yet',
+              lastTime: '',
+            };
+          });
+
+        setContacts([MASTER_CONTACT, ...mappedSubusers]);
+      } catch (err) {
+        console.error('Failed to load chat contacts:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchChatContacts();
+  }, []);
 
   const selectedContact = contacts.find((c) => c.id === selectedId);
   const currentMessages = messages[selectedId] || [];
@@ -250,6 +224,7 @@ export const ChatBoard = () => {
                 {['All', 'Master', 'Sub User'].map((tab) => (
                   <button
                     key={tab}
+                    type="button"
                     onClick={() => setRoleFilter(tab)}
                     className={`flex-1 rounded-md py-1 text-xs font-medium transition-colors ${
                       roleFilter === tab
@@ -265,7 +240,11 @@ export const ChatBoard = () => {
 
             {/* Contacts Scroll List */}
             <div className="flex-1 overflow-y-auto divide-y divide-zinc-100">
-              {filteredContacts.length === 0 ? (
+              {loading ? (
+                <div className="py-12 text-center text-zinc-400 text-sm">
+                  Loading users...
+                </div>
+              ) : filteredContacts.length === 0 ? (
                 <div className="py-12 text-center text-zinc-400 text-sm">
                   <Users size={30} className="mx-auto mb-2 opacity-60" />
                   No users found
@@ -311,9 +290,11 @@ export const ChatBoard = () => {
                               <ShieldCheck size={14} className="text-indigo-600 shrink-0" />
                             )}
                           </span>
-                          <span className="text-[11px] text-zinc-400 shrink-0">
-                            {user.lastTime}
-                          </span>
+                          {user.lastTime && (
+                            <span className="text-[11px] text-zinc-400 shrink-0">
+                              {user.lastTime}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center justify-between gap-2 mt-0.5">
                           <p className="text-xs text-zinc-500 truncate">

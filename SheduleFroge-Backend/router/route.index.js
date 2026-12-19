@@ -5,9 +5,10 @@ const Route =  express.Router();
 
 
 
-Route.use("/tasks" , require("./User/route.taskRoutes"));
-Route.use("/product" , require("./User/route.projectRoutes"));
-Route.use("/subuser" , require("./User/route.subuser"));
+Route.use("/tasks" ,verifyAndCheckAdmin , require("./User/route.taskRoutes"));
+Route.use("/product" ,verifyAndCheckAdmin ,require("./User/route.projectRoutes"));
+Route.use("/subuser" ,verifyAndCheckAdmin , require("./User/route.subuser"));
+Route.use("/role" ,verifyAndCheckAdmin ,require("./User/route.roleRoutes"));
 // Route.use("/user", verifyAndCheckAdmin , require("./User/route.taskRoutes"));
 
 // Authentication

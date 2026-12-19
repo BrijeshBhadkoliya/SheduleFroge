@@ -82,7 +82,6 @@ const AddSubUser = async (req, res) => {
   }
 };
 
-
 const GetAllSubUsers = async (req, res) => {
   try {
     const { owner_id, role_id, suspend_status, online_status } = req.query;
@@ -141,7 +140,6 @@ const GetAllSubUsers = async (req, res) => {
   }
 };
 
-
 const GetSubUserById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -177,7 +175,6 @@ const GetSubUserById = async (req, res) => {
     });
   }
 };
-
 
 const UpdateSubUser = async (req, res) => {
   try {

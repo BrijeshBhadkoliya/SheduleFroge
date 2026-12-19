@@ -6,23 +6,15 @@ const verifyAndCheckAdmin = (req, res, next) => {
   if (!token) {
     return res.status(401).json({ message: "Token not found" });
   }
-
+  console.log("token", token)
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.TOKEN_PASSKEY);
     req.user = decoded;
-
-    if (req.user.role === "admin") {
-      return next(); 
-    }
-
-
-    if (!req.user.isVerified) {
-      return res.status(403).json({ message: "Normal user verified nahi hai" });
-    }
-
+    console.log("decoded",decoded)
     next();
   } catch (error) {
-    return res.status(403).json({ message: "Invalid ya Expired Token" });
+    console.log("error",error)
+    return res.status(403).json({ message: "Invalid Token" });
   }
 };
 
