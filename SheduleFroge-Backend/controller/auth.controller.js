@@ -12,21 +12,37 @@ const LoginShedule = async (req, res) => {
   try {
     const { email_name, password } = req.body;
 
-    if (!email_name ) {
+    if (!email_name) {
       return res.status(400).json({
         success: false,
         message: "Email/Username are required",
       });
     }
 
-    const qurey = `SELECT id::text, email, auth_username, password, is_google_log, 'master' AS role FROM masters WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)) 
-                   UNION ALL
-                   SELECT id::text, email, auth_username, password, is_google_log, 'user' AS role FROM users WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))  
-                   LIMIT 1;`;
+    const query = `
+      SELECT id::text, email, auth_username, password, is_google_log, 'master' AS role
+      FROM masters
+      WHERE LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)
 
-    const AuthData = await createPool.query(qurey, [email_name])
+      UNION ALL
 
-    if (!AuthData) {
+      SELECT id::text, email, auth_username, password, is_google_log, 'user' AS role
+      FROM users
+      WHERE LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)
+
+      UNION ALL
+
+      SELECT id::text, email, auth_username, password, false AS is_google_log, 'subuser' AS role
+      FROM sub_users
+      WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))
+        AND delete_status = false
+
+      LIMIT 1;
+    `;
+
+    const AuthData = await createPool.query(query, [email_name]);
+
+    if (!AuthData || AuthData.rows.length === 0) {
       return res.status(400).json({
         success: false,
         message: "Sorry, User Name is Not Found!",
@@ -34,10 +50,19 @@ const LoginShedule = async (req, res) => {
     }
 
     const user = AuthData.rows[0];
-     console.log("user.is_google_log",user)
+    console.log("user", user);
+
     if (!user.is_google_log) {
+      if (!password) {
+        return res.status(400).json({
+          success: false,
+          message: "Password is required",
+        });
+      }
+
       const hashedPassword = await bcrypt.compare(password, user.password);
-      console.log("hashedPassword", hashedPassword)
+      console.log("hashedPassword", hashedPassword);
+
       if (!hashedPassword) {
         return res.status(400).json({
           success: false,
@@ -46,15 +71,29 @@ const LoginShedule = async (req, res) => {
       }
     }
 
-    const token = jwt.sign({ id: user.id, role: user.role }, process.env.TOKEN_PASSKEY, { expiresIn: '30d' });
- 
+    // Chat Socket ke liye ready ID (master ke liye 'master', subuser ke liye 'sub-<id>')
+    const chatUserId =
+      user.role === "master"
+        ? "master"
+        : user.role === "subuser"
+        ? `sub-${user.id}`
+        : `user-${user.id}`;
+
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.TOKEN_PASSKEY,
+      { expiresIn: "30d" }
+    );
+
     return res.status(200).json({
       success: true,
       message: "Welcome in Shedule Froge",
-      data: user,
-      Token: token
+      data: {
+        ...user,
+        chatUserId,
+      },
+      Token: token,
     });
-
   } catch (error) {
     console.log("Auth Controller Js LoginShedule", error);
     return res.status(500).json({
@@ -62,7 +101,7 @@ const LoginShedule = async (req, res) => {
       message: "Login failed",
     });
   }
-}
+};
 
 const GoogleAuth = async (req, res) => {
   try {
@@ -75,76 +114,95 @@ const GoogleAuth = async (req, res) => {
       });
     }
 
-
-    const { tokens } = await oAuth2Clients.getToken(code)
+    const { tokens } = await oAuth2Clients.getToken(code);
 
     const ticket = await oAuth2Clients.verifyIdToken({
       idToken: tokens.id_token,
       audience: process.env.GOOGLE_CLIENT_ID,
     });
 
-
     const payload = ticket.getPayload();
-    const { email, given_name, family_name, picture, sub: googleId } = payload;
+    const { email, given_name, family_name } = payload;
 
-    const qurey = `SELECT id::text, email, auth_username, password, 'master' AS role FROM masters WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)) 
-                   UNION ALL
-                   SELECT id::text, email, auth_username, password, 'user' AS role FROM users WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))  
-                   LIMIT 1;`;
+    const query = `
+      SELECT id::text, email, auth_username, password, 'master' AS role
+      FROM masters
+      WHERE LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)
 
-    const AuthData = await createPool.query(qurey, [email])
-    let user = AuthData.rows[0];
-    if (!user) {
-      const insertQuery = `
-      INSERT INTO users (
-        first_name,
-        last_name,
-        auth_username,
-        email,
-        mobile,
-        password,
-        suspend_status,
-        online_status,
-        delete_status,
-        created_at,
-        updated_at,
-        is_google_log
-      )
-      VALUES ($1, $2, '', $3, NULL, '', false, true, false, NOW(), NOW(), true)
-      RETURNING id::text, first_name, last_name, auth_username, email, mobile, 'user' AS role;
+      UNION ALL
+
+      SELECT id::text, email, auth_username, password, 'user' AS role
+      FROM users
+      WHERE LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1)
+
+      UNION ALL
+
+      SELECT id::text, email, auth_username, password, 'subuser' AS role
+      FROM sub_users
+      WHERE (LOWER(email) = LOWER($1) OR LOWER(auth_username) = LOWER($1))
+        AND delete_status = false
+
+      LIMIT 1;
     `;
 
-      const values = [
-        given_name,
-        family_name,
-        email
-      ];
+    const AuthData = await createPool.query(query, [email]);
+    let user = AuthData.rows[0];
 
+    if (!user) {
+      const insertQuery = `
+        INSERT INTO users (
+          first_name,
+          last_name,
+          auth_username,
+          email,
+          mobile,
+          password,
+          suspend_status,
+          online_status,
+          delete_status,
+          created_at,
+          updated_at,
+          is_google_log
+        )
+        VALUES ($1, $2, '', $3, NULL, '', false, true, false, NOW(), NOW(), true)
+        RETURNING id::text, first_name, last_name, auth_username, email, mobile, 'user' AS role;
+      `;
+
+      const values = [given_name, family_name, email];
       const newUserResult = await createPool.query(insertQuery, values);
       user = newUserResult.rows[0];
-
     }
 
+    const chatUserId =
+      user.role === "master"
+        ? "master"
+        : user.role === "subuser"
+        ? `sub-${user.id}`
+        : `user-${user.id}`;
 
-
-    const token = jwt.sign({ id: user.id, role: user.role }, process.env.TOKEN_PASSKEY, { expiresIn: '30d' });
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.TOKEN_PASSKEY,
+      { expiresIn: "30d" }
+    );
 
     return res.status(200).json({
       success: true,
       message: "Welcome in Shedule Froge",
-      data: user,
-      Token: token
+      data: {
+        ...user,
+        chatUserId,
+      },
+      Token: token,
     });
-
   } catch (error) {
-    console.log("Auth Controller Js Contienewwith Google", error);
+    console.log("Auth Controller Js ContinueWithGoogle", error);
     return res.status(500).json({
       success: false,
       message: "Google authentication failed",
     });
   }
-}
-
+};
 
 const Ragister = async (req, res) => {
   try {

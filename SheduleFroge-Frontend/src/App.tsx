@@ -10,6 +10,12 @@ import { AttendanceTaskBoard } from './component/User/Shedule/shedule';
 import { ChatBoard } from './component/User/ChatColleabs/chatcollabs';
 import { SUbUSer } from './component/User/SubUser/subusers';
 import { RoleManage } from './component/User/Role/roles';
+import { Reports } from './component/User/Report/Report';
+import { SubUserDashboard } from './component/SubUser/DashBoard/dashboard';
+import { SubProjects } from './component/SubUser/Project/project';
+import { SubTaskMange } from './component/SubUser/Task Mangement/taskmange';
+import { SubChatBoard } from './component/SubUser/ChatColleabs/chatcollabs';
+import { SubReports } from './component/SubUser/Report/Report';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -89,6 +95,58 @@ function App() {
           element={
             <ProtectedRoute>
               <RoleManage />
+            </ProtectedRoute>
+          }
+        />
+          <Route
+          path="/user/reports"
+          element={
+            <ProtectedRoute>
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+
+          <Route
+          path="/subuser/dashborad"
+          element={
+            <ProtectedRoute>
+              <SubUserDashboard />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/user/projects"
+          element={
+            <ProtectedRoute>
+              <SubProjects />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/subuser/tasksmangment"
+          element={
+            <ProtectedRoute>
+              <SubTaskMange />
+            </ProtectedRoute>
+          }
+        />
+
+    
+        <Route
+          path="/subuser/chatboard"
+          element={
+            <ProtectedRoute>
+              <SubChatBoard />
+            </ProtectedRoute>
+          }
+        />
+        
+          <Route
+          path="/subuser/reports"
+          element={
+            <ProtectedRoute>
+              <SubReports />
             </ProtectedRoute>
           }
         />

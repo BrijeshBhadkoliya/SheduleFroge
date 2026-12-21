@@ -288,4 +288,4 @@ module.exports = {
   GetSubUserById,
   UpdateSubUser,
   DeleteSubUser,
-};
+};  

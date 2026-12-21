@@ -1,12 +1,13 @@
-require("dotenv").config({
-    quiet: true
-});
+require("dotenv").config({quiet: true});
 const express = require("express");
 const setUpConnection = require("./config/db.js");
 const app = express();
 const cors = require("cors")
 const PORT = process.env.PORT || 8000;
+const http = require('http');
+const { Server } = require('socket.io');
 const session = require('express-session');
+const initChatSocket = require("./services/socket.js");
 app.use(
   cors({
     origin: 'http://localhost:5173',
@@ -18,6 +19,17 @@ setUpConnection();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/",require("./router/route.index.js"));
+
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+});
+
+initChatSocket(io);
 
 app.use(
   session({

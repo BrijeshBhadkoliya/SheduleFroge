@@ -67,14 +67,18 @@ export const Authentication = () => {
       const authToken = data.Token || data.token;
       if (authToken) {
         localStorage.setItem('authToken', authToken);
+        localStorage.setItem('chatUserId', data.chatUserId);
       }
 
 
       const userRole = data.data?.role;
       if (userRole === 'master') {
         navigate('/master/dashborad');
-      } else {
+      } else if(userRole === 'user'){
         navigate('/user/dashboard');
+      }else {
+        navigate('/subuser/dashboard');
+
       }
     } catch (err) {
       setError(err.message);
