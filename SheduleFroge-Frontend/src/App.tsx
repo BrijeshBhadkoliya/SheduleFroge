@@ -1,5 +1,5 @@
 import { Authentication } from './component/Authentication/Authentication';
-import { Dashboard } from './component/Master/DashBoard/dashboard';
+import { AdminDashboard } from './component/Master/DashBoard/dashboard';
 import { UserDashboard } from './component/User/DashBoard/dashboard';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
@@ -16,6 +16,9 @@ import { SubProjects } from './component/SubUser/Project/project';
 import { SubTaskMange } from './component/SubUser/Task Mangement/taskmange';
 import { SubChatBoard } from './component/SubUser/ChatColleabs/chatcollabs';
 import { SubReports } from './component/SubUser/Report/Report';
+import { UserSettings } from './component/User/Setting/setting';
+import { Users } from 'lucide-react';
+import { UserstABL } from './component/Master/Users/users';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -32,15 +35,38 @@ function App() {
       <Routes>
         <Route path="/" element={<Authentication />} />
         <Route path="/auth/forgotpasword/login" element={<ForGotPassWord />} />
-       
-        <Route
-          path="/master/dashborad"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+  <Route
+    path="/master/dashborad"
+    element={
+      <ProtectedRoute>
+        <AdminDashboard />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/master/users"
+    element={
+      <ProtectedRoute>
+        <UserstABL />
+      </ProtectedRoute>
+    }
+  />
+  {/* <Route
+    path="/master/subscriptions"
+    element={
+      <ProtectedRoute>
+        <Subscriptions />
+      </ProtectedRoute>
+    }
+  />
+  <Route
+    path="/master/chat"
+    element={
+      <ProtectedRoute>
+        <ChatBoard />
+      </ProtectedRoute>
+    }
+  /> */}
         <Route
           path="/user/dashborad"
           element={
@@ -82,6 +108,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+    <Route
+          path="/user/setting"
+          element={
+            <ProtectedRoute>
+              <UserSettings />
+            </ProtectedRoute>
+          }
+        />
+
           <Route
           path="/user/SubUser"
           element={
