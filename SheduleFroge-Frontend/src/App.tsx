@@ -19,6 +19,8 @@ import { SubReports } from './component/SubUser/Report/Report';
 import { UserSettings } from './component/User/Setting/setting';
 import { Users } from 'lucide-react';
 import { UserstABL } from './component/Master/Users/users';
+import { SubscriptionList } from './component/Master/Subscription/Subscription';
+import { ChatBoardAdmin } from './component/Master/Chatcolleb/ChatColl';
 
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const token = localStorage.getItem('authToken');
@@ -51,11 +53,11 @@ function App() {
       </ProtectedRoute>
     }
   />
-  {/* <Route
+  <Route
     path="/master/subscriptions"
     element={
       <ProtectedRoute>
-        <Subscriptions />
+        <SubscriptionList />
       </ProtectedRoute>
     }
   />
@@ -63,10 +65,10 @@ function App() {
     path="/master/chat"
     element={
       <ProtectedRoute>
-        <ChatBoard />
+        <ChatBoardAdmin />
       </ProtectedRoute>
     }
-  /> */}
+  />
         <Route
           path="/user/dashborad"
           element={

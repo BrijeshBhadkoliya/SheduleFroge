@@ -9,7 +9,7 @@ import {
 const SIDEBAR_ITEMS = [
   {
     label: 'Dashboard',
-    path: '/master/dashboard',
+    path: '/master/dashborad',
     icon: LayoutDashboard,
   },
   {
